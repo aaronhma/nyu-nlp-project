@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- citefunc project ---
+# Web of Law input (fetch with scripts/fetch_wol.sh) and regenerable extraction output
+data/raw/
+data/records/
+# random labels for exercising the scripts
+data/dummy/
+results/legalbert/TINY-RANDOM-*
