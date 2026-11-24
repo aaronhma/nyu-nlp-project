@@ -1,0 +1,154 @@
+opinion_id,decision,reason,era,chars,citations,id_refs,supra_refs
+100009,excluded,before 1950 (vol 259),vol 259,13385,37,0,1
+100299,excluded,before 1950 (vol 263),vol 263,6520,7,0,0
+100671,excluded,before 1950 (vol 268),vol 268,6039,4,0,1
+101119,excluded,before 1950 (vol 274),vol 274,45629,86,0,1
+101401,excluded,before 1950 (vol 279),vol 279,20305,36,0,1
+101464,excluded,before 1950 (vol 279),vol 279,2498,0,0,0
+102982,excluded,before 1950 (vol 303),vol 303,24185,52,0,6
+103294,excluded,before 1950 (vol 309),vol 309,2983,6,0,0
+103857,excluded,before 1950 (vol 319),vol 319,11829,1,0,0
+104163,excluded,before 1950 (vol 325),vol 325,18969,31,0,5
+104177,excluded,before 1950 (vol 325),vol 325,578,0,0,0
+104562,excluded,before 1950 (vol 334),vol 334,11396,23,0,0
+104575,excluded,before 1950 (vol 334),vol 334,47662,126,0,12
+105245,kept,,vol 348,18037,47,0,3
+105697,kept,,vol 356,30649,67,0,7
+105702,excluded,stub (445 chars),vol 356,445,0,0,0
+105835,kept,,vol 358,46410,131,2,8
+105954,excluded,stub (754 chars),vol 361,754,4,0,0
+106118,excluded,stub (661 chars),vol 364,661,1,0,0
+107439,kept,,vol 387,158213,207,17,24
+107576,kept,,vol 389,135299,98,5,3
+107654,kept,,vol 390,21509,24,3,1
+107963,kept,,vol 395,15320,25,0,5
+108314,excluded,no signed writing (order list),vol 401,4908,0,0,0
+108666,kept,,vol 409,7151,7,0,1
+108673,excluded,stub (474 chars),vol 409,474,0,0,0
+108713,kept,,vol 410,121739,241,11,12
+108714,kept,,vol 410,80271,103,6,5
+1087910,excluded,before 1950 (vol 214),vol 214,522,0,0,0
+109716,kept,,vol 433,75161,102,12,23
+109883,kept,,vol 436,53338,48,9,13
+110176,kept,,vol 444,32503,70,9,5
+111159,kept,,vol 466,41511,52,4,9
+111162,kept,,vol 466,20265,13,0,3
+112093,kept,,vol 486,33842,30,1,5
+112117,kept,,vol 487,22504,36,4,13
+112140,kept,,vol 487,94561,94,10,7
+112218,kept,,vol 489,15835,30,4,1
+112288,kept,,vol 490,12780,22,1,1
+114484,excluded,stub (296 chars),vol 510,296,0,0,0
+115917,excluded,stub (290 chars),vol 510,290,0,0,0
+115983,excluded,stub (270 chars),vol 510,270,0,0,0
+116536,excluded,no signed writing (order list),vol 510,10726,0,0,0
+117841,kept,,vol 511,113680,284,8,12
+118152,kept,,vol 522,13453,13,0,0
+118179,kept,,vol 523,11371,20,3,0
+118659,excluded,stub (417 chars),vol 535,417,0,0,0
+119070,excluded,stub (223 chars),vol 535,223,0,0,0
+120585,excluded,stub (214 chars),vol 535,214,0,0,0
+120952,excluded,stub (646 chars),vol 535,646,0,0,0
+1211999,excluded,before 1950 (no volume found),no volume found,175,0,0,0
+123575,excluded,stub (341 chars),vol 537,341,0,0,0
+125863,excluded,stub (215 chars),vol 537,215,0,0,0
+127940,excluded,stub (441 chars),vol 538,441,0,0,0
+128643,excluded,stub (212 chars),vol 538,212,0,0,0
+1299599,excluded,before 1950 (vol 2),vol 2,15148,0,0,0
+130477,excluded,stub (306 chars),vol 539,306,0,0,0
+130901,excluded,stub (243 chars),vol 539,243,0,0,0
+131024,excluded,stub (185 chars),vol 539,185,0,0,0
+137795,excluded,stub (186 chars),vol 543,186,0,0,0
+138019,excluded,stub (185 chars),vol 543,185,0,0,0
+138515,excluded,stub (177 chars),vol 543,177,0,0,0
+141903,excluded,stub (497 chars),vol 543,497,0,0,0
+142419,excluded,stub (222 chars),vol 543,222,0,0,0
+145705,excluded,before 1950 (no volume found),no volume found,95589,210,19,12
+145919,kept,,term 2008,36270,43,12,2
+145957,excluded,stub (1317 chars),vol 552,1317,1,0,0
+1468823,excluded,before 1950 (vol 106),vol 106,987,0,0,0
+1491559,excluded,stub (176 chars),vol 548,176,0,0,0
+206187,kept,,term 2010,70872,126,13,13
+214947,excluded,only 2 citations,vol 563,3898,2,2,0
+2620739,excluded,before 1950 (vol 146),vol 146,17965,7,0,0
+2620816,excluded,before 1950 (vol 6),vol 6,555,0,0,0
+2620860,excluded,before 1950 (vol 4),vol 4,7010,1,0,0
+2620908,excluded,stub (534 chars),vol 386,534,0,0,0
+2621048,kept,,vol 527,68652,92,10,12
+2644673,excluded,source offsets misaligned (0% of tags line up),term 2013,45430,55,14,10
+2655499,kept,,term 2013,29855,42,5,0
+2680439,kept,,term 2013,79295,137,8,8
+2781444,excluded,before 1950 (no volume found),no volume found,5415,0,0,0
+2812588,kept,,term 2014,251864,403,90,46
+621270,kept,,vol 565,22938,30,5,5
+801500,kept,,term 2011,32654,65,11,7
+802972,kept,,vol 567,4207,5,2,0
+84682,excluded,before 1950 (vol 2),vol 2,701,0,0,0
+84777,excluded,before 1950 (vol 6),vol 6,27602,0,0,0
+85235,excluded,before 1950 (vol 16),vol 16,38061,3,1,0
+85392,excluded,before 1950 (vol 21),vol 21,9478,3,0,0
+85416,excluded,before 1950 (vol 22),vol 22,28461,10,0,0
+85472,excluded,before 1950 (vol 23),vol 23,3539,0,0,0
+85530,excluded,before 1950 (vol 25),vol 25,263824,52,0,0
+85592,excluded,before 1950 (vol 26),vol 26,10111,3,0,0
+85766,excluded,before 1950 (vol 31),vol 31,10544,5,0,0
+86290,excluded,before 1950 (vol 43),vol 43,5698,0,0,0
+86527,excluded,before 1950 (vol 49),vol 49,10117,1,0,0
+86640,excluded,before 1950 (vol 52),vol 52,25846,22,0,0
+86863,excluded,before 1950 (vol 57),vol 57,8509,1,0,0
+86919,excluded,before 1950 (vol 58),vol 58,13851,3,0,0
+87049,excluded,before 1950 (vol 59),vol 59,15886,5,0,0
+87728,excluded,before 1950 (vol 70),vol 70,7181,1,0,0
+87845,excluded,before 1950 (vol 72),vol 72,15261,0,2,0
+88077,excluded,before 1950 (vol 75),vol 75,7482,7,0,0
+88228,excluded,before 1950 (vol 76),vol 76,4559,3,1,0
+88370,excluded,before 1950 (vol 79),vol 79,12648,7,1,0
+88394,excluded,before 1950 (vol 79),vol 79,1476,0,0,0
+88617,excluded,before 1950 (vol 82),vol 82,6118,0,0,0
+88880,excluded,before 1950 (vol 86),vol 86,7571,0,0,0
+88926,excluded,before 1950 (vol 87),vol 87,2598,3,1,0
+88927,excluded,before 1950 (vol 87),vol 87,2773,1,0,0
+89192,excluded,before 1950 (vol 91),vol 91,17136,6,0,0
+89311,excluded,before 1950 (vol 92),vol 92,41996,31,0,0
+90390,excluded,before 1950 (vol 103),vol 103,13559,12,0,2
+90702,excluded,before 1950 (vol 106),vol 106,3314,2,0,0
+90723,excluded,before 1950 (vol 106),vol 106,8313,3,0,0
+90812,excluded,before 1950 (vol 108),vol 108,6860,0,0,0
+91014,excluded,before 1950 (vol 110),vol 110,5156,1,0,0
+91278,excluded,before 1950 (vol 113),vol 113,1399,4,0,0
+91309,excluded,before 1950 (vol 113),vol 113,10338,1,0,0
+91426,excluded,before 1950 (vol 115),vol 115,11918,7,0,0
+91473,excluded,before 1950 (vol 115),vol 115,289,0,0,0
+91678,excluded,before 1950 (vol 118),vol 118,23992,4,0,0
+92736,excluded,before 1950 (vol 134),vol 134,8784,18,0,0
+92918,excluded,before 1950 (vol 137),vol 137,4570,3,0,0
+94597,excluded,before 1950 (vol 165),vol 165,82138,90,0,3
+94919,excluded,before 1950 (vol 171),vol 171,8343,2,0,0
+95023,excluded,before 1950 (vol 173),vol 173,13574,23,1,0
+95131,excluded,before 1950 (vol 175),vol 175,18816,3,1,1
+95343,excluded,before 1950 (vol 179),vol 179,2143,0,0,0
+95478,excluded,before 1950 (vol 181),vol 181,2385,6,0,0
+95542,excluded,before 1950 (vol 183),vol 183,13649,7,0,0
+95829,excluded,before 1950 (vol 189),vol 189,3093,7,0,0
+95879,excluded,before 1950 (vol 190),vol 190,22453,3,0,0
+96079,excluded,before 1950 (vol 194),vol 194,13860,13,0,0
+96343,excluded,before 1950 (vol 199),vol 199,7151,6,0,0
+96360,excluded,before 1950 (vol 199),vol 199,9734,15,0,0
+96529,excluded,before 1950 (vol 203),vol 203,14544,14,0,2
+96602,excluded,before 1950 (vol 204),vol 204,16032,6,0,1
+96629,excluded,before 1950 (vol 205),vol 205,29984,49,0,1
+96707,excluded,before 1950 (vol 207),vol 207,7573,7,0,0
+96785,excluded,before 1950 (vol 208),vol 208,6101,6,0,0
+96826,excluded,before 1950 (vol 209),vol 209,13479,13,0,0
+96987,excluded,before 1950 (vol 212),vol 212,308,0,0,0
+97041,excluded,before 1950 (vol 214),vol 214,4719,3,0,0
+97071,excluded,before 1950 (vol 214),vol 214,309,0,0,0
+97281,excluded,before 1950 (vol 218),vol 218,4068,4,0,0
+97586,excluded,before 1950 (vol 224),vol 224,2862,8,0,0
+97590,excluded,before 1950 (vol 224),vol 224,9325,7,0,0
+97620,excluded,before 1950 (vol 224),vol 224,16554,14,0,1
+97882,excluded,before 1950 (vol 228),vol 228,20443,9,0,1
+97940,excluded,before 1950 (vol 229),vol 229,7060,4,0,0
+98381,excluded,before 1950 (vol 236),vol 236,7264,2,0,0
+99499,excluded,before 1950 (vol 251),vol 251,28373,12,0,0
+99840,excluded,before 1950 (vol 256),vol 256,3250,1,0,0
