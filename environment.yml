@@ -1,0 +1,3 @@
+name: citefunc
+dependencies:
+  - python>=3.12
