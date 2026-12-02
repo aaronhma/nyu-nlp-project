@@ -1,0 +1,25 @@
+<!ENTITY name "CitationFunctionTask">
+
+<!ELEMENT citation ( #PCDATA ) >
+<!ATTLIST citation start #IMPLIED >
+<!ATTLIST citation function ( unlabeled | support | distinguish_contrast | criticize_reject | background_neutral ) #IMPLIED "unlabeled" >
+<!ATTLIST citation unclear ( no | yes ) #IMPLIED "no" >
+<!ATTLIST citation comment CDATA >
+<!ATTLIST citation sampled ( no | yes ) #IMPLIED "no" >
+<!ATTLIST citation occurrence CDATA >
+<!ATTLIST citation opinion_part CDATA >
+<!ATTLIST citation local_id CDATA >
+<!ATTLIST citation entry_type ( standard_case | case_X_vs_Y | case_citation_other ) #IMPLIED "standard_case" >
+<!ATTLIST citation party1 CDATA >
+<!ATTLIST citation party2 CDATA >
+<!ATTLIST citation party1_role CDATA >
+<!ATTLIST citation party2_role CDATA >
+<!ATTLIST citation name CDATA >
+<!ATTLIST citation court CDATA >
+<!ATTLIST citation reporter CDATA >
+<!ATTLIST citation standard_reporter CDATA >
+<!ATTLIST citation volume CDATA >
+<!ATTLIST citation page_number CDATA >
+<!ATTLIST citation paragraph_number CDATA >
+<!ATTLIST citation year CDATA >
+<!ATTLIST citation line CDATA >

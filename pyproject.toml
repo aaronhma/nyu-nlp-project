@@ -1,0 +1,26 @@
+[project]
+name = "citefunc"
+version = "0.1.0"
+description = "Citation function in Supreme Court opinions (NYU NLP, Group 13)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+citefunc = "citefunc.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["external"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["SIM905"]  # word lists read better as one split string

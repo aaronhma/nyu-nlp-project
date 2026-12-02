@@ -1,0 +1,4 @@
+[submodule "external/Web-of-Law"]
+	path = external/Web-of-Law
+	url = https://github.com/AdamMeyers/Web-of-Law
+	shallow = true
