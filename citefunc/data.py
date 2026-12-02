@@ -4,6 +4,12 @@ Each annotator's files live in ``annotations/<name>/``. A labeled copy
 (``<id>_annotated_<initials>.xml``) wins over the unlabeled ``<id>_annotate.xml``,
 so labels saved in place still count. Tag offsets index the ``<TEXT>`` block:
 the sampler writes ``start``/``end`` attributes, MAE writes ``spans="a~b"``.
+
+Cleanup done here: a case name and the reporter right after it ("Roe v. Wade, 410 U.S.
+113") count as one citation even when the sampler split them; a period inside a citation
+("41 Wash. 2d 22") doesn't end a sentence; snippets drop star paging ("*465"), footnote
+marks ("[1]") and soft hyphens; a name tag that starts inside the citation before it
+("...); Roe v. Wade") is cut at the semicolon. Each record gets a status (``Record.status``).
 """
 
 from __future__ import annotations
@@ -27,14 +33,25 @@ ABBREVIATIONS = frozenset(
 )
 INITIALISM = re.compile(r"[A-Z]|(?:[A-Za-z]\.)+[A-Za-z]")  # "J", "U.S", "e.g"
 SENTENCE_END = re.compile(r"[.?!][\"')\]]*(?:\[\d+\])?(?=\s+[\"(\[*]?[A-Z0-9§])")
+# Gap between a case name and its reporter: ", " or the rest of a cut-off name (" on Character, ")
+SAME_CITATION = re.compile(r"(?:[^;.()\[\]\n]{0,25},)?[^\S\n]*")
+NOISE = re.compile(r"\*\d+|\[\d+\]|\u00ad\s*")  # star paging, footnote marks, soft hyphens
+STATUSES = ("gold", "single", "disagree", "unclear", "extraction_error", "duplicate", "unlabeled")
 
 
-def sentence_starts(text: str) -> list[int]:
-    """Return sorted sentence start offsets; every newline also starts a sentence."""
+def clean(text: str) -> str:
+    """Return text without star paging, footnote marks or soft hyphens, whitespace collapsed."""
+    return " ".join(NOISE.sub("", text).split())
+
+
+def sentence_starts(text: str, citations: list[tuple[int, int]] = ()) -> list[int]:
+    """Return sorted sentence start offsets. Every newline starts a sentence; a period inside
+    one of the citation spans does not end one."""
+    inside = {pos for start, end in citations for pos in range(start + 1, end)}
     starts = {0} | {m.end() for m in re.finditer(r"\n+", text)}
     for m in SENTENCE_END.finditer(text):
         word = re.search(r"[\w.']*$", text[max(0, m.start() - 20) : m.start()]).group()
-        if word not in ABBREVIATIONS and not INITIALISM.fullmatch(word):
+        if word not in ABBREVIATIONS and not INITIALISM.fullmatch(word) and m.end() not in inside:
             starts.add(m.end())
     return sorted(starts)
 
@@ -57,6 +74,7 @@ class Occurrence:
     part: str
     local_id: str | None
     sampled: bool = False
+    duplicate_of: str | None = None  # an earlier sampled occurrence of the same citation
 
 
 @dataclass(slots=True)
@@ -72,11 +90,13 @@ class Opinion:
     def __init__(self, case_id: str, text: str, tags: list[ET.Element]) -> None:
         self.case_id = case_id
         self.text = text
-        self._starts = sentence_starts(text)
 
         occurrences: dict[str, Occurrence] = {}
         for tag in tags:
             start, end = tag_span(tag)
+            # Web of Law sometimes starts a name tag in the citation before it: "...); Roe v. Wade"
+            if 0 < (cut := text.rfind(";", start, end) + 1) < end:
+                start = cut + len(text[cut:end]) - len(text[cut:end].lstrip())
             key = tag.get("occurrence") or f"{case_id}-tag{tag.get('id')}"
             occ = occurrences.setdefault(
                 key, Occurrence(key, start, end, tag.get("opinion_part", ""), tag.get("local_id"))
@@ -84,6 +104,29 @@ class Opinion:
             occ.start, occ.end = min(occ.start, start), max(occ.end, end)
             occ.sampled |= tag.get("sampled") == "yes"
         self.occurrences = sorted(occurrences.values(), key=lambda occ: occ.start)
+        self._merge_split_citations()
+        self._starts = sentence_starts(text, [(occ.start, occ.end) for occ in self.occurrences])
+
+    def _merge_split_citations(self) -> None:
+        """Give a case name and the reporter(s) right after it one span. If the sampler
+        sampled both halves, the later one becomes a duplicate of the earlier one."""
+        unit: list[Occurrence] = []
+        for occ in self.occurrences:
+            prev = unit[-1] if unit else None
+            if (
+                prev
+                and prev.end <= occ.start
+                and SAME_CITATION.fullmatch(self.text[prev.end : occ.start])
+                and self.text[occ.start].isdigit()
+            ):
+                unit.append(occ)
+            else:
+                unit = [occ]
+            for member in unit:
+                member.start, member.end = unit[0].start, occ.end
+            first_sampled = next(member for member in unit if member.sampled or member is occ)
+            if occ.sampled and first_sampled is not occ:
+                occ.duplicate_of = first_sampled.id
 
     def sentence(self, pos: int, shift: int = 0) -> tuple[int, int]:
         """Return the (start, end) of the sentence containing pos, moved by shift sentences."""
@@ -96,8 +139,8 @@ class Opinion:
         return self.sentence(pos, -k)[0], self.sentence(pos, k)[1]
 
     def snippet(self, start: int, end: int) -> str:
-        """Return text[start:end] with whitespace collapsed."""
-        return " ".join(self.text[start:end].split())
+        """Return text[start:end], cleaned."""
+        return clean(self.text[start:end])
 
 
 @dataclass(slots=True)
@@ -111,13 +154,41 @@ class Record:
     annotations: dict[str, Annotation]
 
     @property
+    def status(self) -> str:
+        """Where the record stands before adjudication, checked in this order:
+
+        duplicate         another sampled occurrence is the same citation
+        unlabeled         nobody has labeled it yet
+        extraction_error  flagged unclear with "extraction error" in the comment
+        unclear           flagged unclear for another reason
+        disagree          annotators chose different labels
+        gold              two or more annotators chose the same label
+        single            one annotator labeled it (provisional until a second does)
+        """
+        notes = list(self.annotations.values())
+        if self.occurrence.duplicate_of:
+            return "duplicate"
+        if not notes:
+            return "unlabeled"
+        if any(a.unclear and "extraction error" in a.comment.lower() for a in notes):
+            return "extraction_error"
+        if any(a.unclear for a in notes):
+            return "unclear"
+        if len({a.label for a in notes}) > 1:
+            return "disagree"
+        return "gold" if len(notes) >= 2 else "single"
+
+    @property
+    def label(self) -> str | None:
+        """The agreed label of a gold or single record (what the model trains on for now)."""
+        if self.status in ("gold", "single"):
+            return next(iter(self.annotations.values())).label
+        return None
+
+    @property
     def gold(self) -> str | None:
         """The label if two or more annotators agree and none flagged it unclear, else None."""
-        labels = {a.label for a in self.annotations.values()}
-        unclear = any(a.unclear for a in self.annotations.values())
-        if len(self.annotations) >= 2 and len(labels) == 1 and not unclear:
-            return labels.pop()
-        return None
+        return self.label if self.status == "gold" else None
 
     def to_json(self, window: int = 2) -> dict:
         """Return the shared record format from the proposal's collaboration plan."""
@@ -132,7 +203,10 @@ class Record:
             "sentence": opinion.snippet(*opinion.sentence(occ.start)),
             "context": opinion.snippet(*opinion.window(occ.start, window)),
             "annotations": {name: asdict(a) for name, a in self.annotations.items()},
+            "status": self.status,
+            "duplicate_of": occ.duplicate_of,
             "gold": self.gold,
+            "label": self.label,
             "set": self.subset,
             "partition": self.split,
         }
