@@ -1,6 +1,9 @@
 # nyu-nlp-project
 Final project for NYU NLP class
 
+> [!CAUTION]
+> We are switching to uv rather than using conda.
+
 ## How to run
 
 1. Install [uv](https://docs.astral.sh/uv/). On macOS, I recommend using Homebrew:
