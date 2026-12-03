@@ -2,6 +2,8 @@
 uv run citefunc stats      labels per annotator, pairwise kappa, record status and labels per split
 uv run citefunc export     data/records/records.jsonl, one line per sampled citation
 uv run citefunc features   data/features/<split>.feature for the MaxEnt trainer (HW5 format)
+uv run citefunc dev        train on train, score majority / signal / MaxEnt on dev
+uv run citefunc cv         5-fold CV over train+dev opinions (--ablate, --tune)
 """
 
 from __future__ import annotations
@@ -12,10 +14,24 @@ from collections import Counter
 from itertools import combinations
 
 from .data import LABELS, REPO, STATUSES, Record, load
+from .experiment import (
+    FEATURE_GROUPS,
+    SYSTEMS,
+    Config,
+    Scores,
+    ablation,
+    confusion,
+    cross_validate,
+    score,
+    train_and_predict,
+    tune,
+)
 from .features import features, signal
+from .maxent import MaxEnt
 
 RECORDS_PATH = REPO / "data" / "records" / "records.jsonl"
 FEATURES_DIR = REPO / "data" / "features"
+PREDICTIONS_DIR = REPO / "data" / "predictions"
 SPLITS = ("train", "dev", "test")
 SHORT_LABELS = {
     "support": "SUP",
@@ -126,11 +142,10 @@ def write_features(args: argparse.Namespace) -> None:
     """Write <split>.feature (tab-separated features, label last) and <split>.ids (one
     occurrence ID per line, same order) for each split."""
     records = load()
-    statuses = ("gold",) if args.gold_only else ("gold", "single")
     FEATURES_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
     for split in SPLITS if args.test else SPLITS[:2]:
-        chosen = [r for r in records if r.split == split and r.status in statuses]
+        chosen = usable(records, args.gold_only, (split,))
         lines = ["\t".join([*features(r, args.window), r.label]) for r in chosen]
         (FEATURES_DIR / f"{split}.feature").write_text("".join(line + "\n" for line in lines))
         (FEATURES_DIR / f"{split}.ids").write_text("".join(r.occurrence.id + "\n" for r in chosen))
@@ -138,6 +153,134 @@ def write_features(args: argparse.Namespace) -> None:
         rows.append([split, len(chosen), len(distinct)])
     print(markdown_table(["split", "records", "distinct features"], rows))
     print(f"\n-> {FEATURES_DIR.relative_to(REPO)}/<split>.feature and <split>.ids")
+
+
+def usable(records: list[Record], gold_only: bool, splits: tuple[str, ...]) -> list[Record]:
+    """Records in splits with a label (only agreed labels with gold_only)."""
+    statuses = ("gold",) if gold_only else ("gold", "single")
+    return [r for r in records if r.split in splits and r.status in statuses]
+
+
+def config_from(args: argparse.Namespace) -> Config:
+    return Config(args.sigma, args.cutoff, args.class_weight, args.window, tuple(sorted(args.drop)))
+
+
+def f1_columns(scores: Scores) -> list[float]:
+    return [scores.accuracy, scores.macro_f1, *(scores.per_label[label][2] for label in LABELS)]
+
+
+F1_HEADER = ["accuracy", "macro F1", *(f"F1 {short}" for short in SHORT_LABELS.values())]
+
+
+def systems_table(gold: list[str], predictions: dict[str, list[str]]) -> str:
+    rows = [[name, *f1_columns(score(gold, predictions[name]))] for name in SYSTEMS]
+    return markdown_table(["system", *F1_HEADER], rows)
+
+
+def per_label_table(gold: list[str], predicted: list[str]) -> str:
+    rows = [
+        [SHORT_LABELS[label], n_gold, n_predicted, precision, recall, f1]
+        for label, (precision, recall, f1, n_gold, n_predicted) in score(
+            gold, predicted
+        ).per_label.items()
+    ]
+    return markdown_table(["label", "gold", "predicted", "precision", "recall", "F1"], rows)
+
+
+def confusion_table(gold: list[str], predicted: list[str]) -> str:
+    rows = [
+        [f"gold {SHORT_LABELS[label]}", *row]
+        for label, row in zip(LABELS, confusion(gold, predicted), strict=True)
+    ]
+    return markdown_table(["", *(f"pred {short}" for short in SHORT_LABELS.values())], rows)
+
+
+def top_features_table(model: MaxEnt) -> str:
+    rows = [
+        [SHORT_LABELS[label], ", ".join(f"{f} {w:+.2f}" for f, w in model.top_features(label))]
+        for label in model.labels
+    ]
+    return markdown_table(["label", "largest weights"], rows)
+
+
+def write_predictions(
+    name: str,
+    records: list[Record],
+    predictions: dict[str, list[str]],
+    fold_of: dict[str, int] | None = None,
+) -> None:
+    """Write data/predictions/<name>.tsv: one row per record with every system's label."""
+    header = ["occurrence_id", "opinion", "split", "fold", "status", "signal", "label", *SYSTEMS]
+    lines = ["\t".join(header)]
+    for i, r in enumerate(records):
+        fold = str(fold_of[r.opinion.case_id]) if fold_of else "-"
+        row = [r.occurrence.id, r.opinion.case_id, r.split, fold, r.status, signal(r), r.label]
+        lines.append("\t".join(row + [predictions[system][i] for system in SYSTEMS]))
+    PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
+    (PREDICTIONS_DIR / f"{name}.tsv").write_text("\n".join(lines) + "\n")
+    print(f"\n-> {PREDICTIONS_DIR.relative_to(REPO)}/{name}.tsv")
+
+
+def print_sections(sections: dict[str, str]) -> None:
+    print("\n\n".join(f"## {title}\n\n{body}" for title, body in sections.items()))
+
+
+def dev(args: argparse.Namespace) -> None:
+    config = config_from(args)
+    records = usable(load(), args.gold_only, ("train", "dev"))
+    train = [r for r in records if r.split == "train"]
+    held_out = [r for r in records if r.split == "dev"]
+    predictions, model = train_and_predict(train, held_out, config)
+    gold = [r.label for r in held_out]
+    print_sections(
+        {
+            f"Train ({len(train)}) -> dev ({len(held_out)}), {config.describe()}": systems_table(
+                gold, predictions
+            ),
+            "MaxEnt per label (dev)": per_label_table(gold, predictions["maxent"]),
+            "MaxEnt confusion (dev)": confusion_table(gold, predictions["maxent"]),
+            "MaxEnt largest weights (trained on train)": top_features_table(model),
+        }
+    )
+    write_predictions("dev", held_out, predictions)
+
+
+def cv(args: argparse.Namespace) -> None:
+    config = config_from(args)
+    records = usable(load(), args.gold_only, ("train", "dev"))
+    opinions = len({r.opinion.case_id for r in records})
+    head = f"5-fold CV over {opinions} train+dev opinions ({len(records)} records)"
+    if args.tune:
+        results = tune(records, config)
+        rows = [
+            [f"{c.sigma:g}", c.cutoff, c.class_weight, c.window, *f1_columns(s)]
+            for c, s in results[: args.top]
+        ]
+        header = ["sigma", "cutoff", "class weight", "window", *F1_HEADER]
+        print_sections(
+            {f"{head}: best {len(rows)} of {len(results)}": markdown_table(header, rows)}
+        )
+        return
+    if args.ablate:
+        rows = [[name, *f1_columns(s)] for name, s in ablation(records, config)]
+        print_sections(
+            {f"{head}: ablation, {config.describe()}": markdown_table(["groups", *F1_HEADER], rows)}
+        )
+        return
+    predictions, fold_of = cross_validate(records, config)
+    gold = [r.label for r in records]
+    sizes = Counter(fold_of[r.opinion.case_id] for r in records)
+    print_sections(
+        {
+            f"{head}, {config.describe()}": systems_table(gold, predictions),
+            "MaxEnt per label (CV)": per_label_table(gold, predictions["maxent"]),
+            "MaxEnt confusion (CV)": confusion_table(gold, predictions["maxent"]),
+            "Records per fold": markdown_table(
+                [f"fold {i}" for i in sorted(sizes)], [[sizes[i] for i in sorted(sizes)]]
+            ),
+        }
+    )
+    write_predictions("cv", records, predictions, fold_of)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -160,7 +303,29 @@ def main(argv: list[str] | None = None) -> None:
     )
     features_parser.set_defaults(func=write_features)
 
-    for subparser in (export_parser, features_parser):
+    dev_parser = commands.add_parser("dev", help="train on train, score on dev")
+    dev_parser.set_defaults(func=dev)
+    cv_parser = commands.add_parser("cv", help="grouped 5-fold CV over train+dev")
+    cv_parser.add_argument("--ablate", action="store_true", help="drop one group at a time")
+    cv_parser.add_argument("--tune", action="store_true", help="grid over sigma/cutoff/weights")
+    cv_parser.add_argument("--top", type=int, default=10, help="settings to show with --tune")
+    cv_parser.set_defaults(func=cv)
+
+    for subparser in (dev_parser, cv_parser):
+        subparser.add_argument("--sigma", type=float, default=1.0, help="Gaussian prior width")
+        subparser.add_argument("--cutoff", type=int, default=1, help="min. records per feature")
+        subparser.add_argument("--class-weight", choices=("none", "balanced"), default="none")
+        subparser.add_argument(
+            "--drop",
+            nargs="+",
+            choices=FEATURE_GROUPS,
+            default=[],
+            help="feature groups to leave out",
+        )
+        subparser.add_argument(
+            "--gold-only", action="store_true", help="leave out single-annotator labels"
+        )
+    for subparser in (export_parser, features_parser, dev_parser, cv_parser):
         subparser.add_argument(
             "--window", type=int, default=2, help="context sentences on each side (default: 2)"
         )

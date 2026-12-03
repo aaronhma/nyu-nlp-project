@@ -227,3 +227,5 @@ data/features/
 # random labels for exercising the scripts
 data/dummy/
 results/legalbert/TINY-RANDOM-*
+data/predictions/
+/model.txt

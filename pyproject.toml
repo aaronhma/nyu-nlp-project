@@ -3,7 +3,10 @@ name = "citefunc"
 version = "0.1.0"
 description = "Citation function in Supreme Court opinions (NYU NLP, Group 13)"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "scipy>=1.18.1",
+]
 
 [project.scripts]
 citefunc = "citefunc.__main__:main"

@@ -45,8 +45,26 @@ $ uv run citefunc features
 This writes `data/features/train.feature` and `dev.feature`, plus `train.ids` and `dev.ids` (the occurrence ID of each line). The test split is written only with `--test`, which is for the one final evaluation. `--gold-only` leaves out single-annotator labels. To check that the files train, run the HW5 trainer on them:
 
 ```zsh
-$ uv run --no-project --with numpy --with scipy python ~/Developer/nlp-hw/hw5/metrain_lbfgs.py data/features/train.feature model.txt --cutoff 2 --sigma 1
+$ uv run python ~/Developer/nlp-hw/hw5/metrain_lbfgs.py data/features/train.feature data/features/hw5.model --cutoff 2 --sigma 1
 ```
+
+7. Train on the train split and score the majority baseline, the signal baseline, and MaxEnt on dev:
+
+```zsh
+$ uv run citefunc dev
+```
+
+This prints accuracy, macro F1, and per-label F1 for each system, MaxEnt's precision and recall per label, its confusion matrix, and its largest weights per label. It writes every system's label for each dev citation to `data/predictions/dev.tsv`.
+
+8. Run 5-fold cross-validation over the train and dev opinions (model selection):
+
+```zsh
+$ uv run citefunc cv            # every system, pooled over the folds -> data/predictions/cv.tsv
+$ uv run citefunc cv --ablate   # MaxEnt with one feature group left out at a time
+$ uv run citefunc cv --tune     # best settings on the grid of sigma, cutoff, class weight, window
+```
+
+`dev` and `cv` take the same options: `--sigma` (Gaussian prior, default 1), `--cutoff` (minimum number of training records a feature needs, default 1), `--class-weight none|balanced`, `--window` (default 2), `--drop <group> ...`, and `--gold-only`.
 
 ## Data cleanup
 
@@ -74,6 +92,26 @@ Each record gets one `status`:
 ## Features
 
 `citefunc/features.py` turns a record into `group=value` strings, one group per feature in the proposal (`signal`, `cue`/`ctxcue`, `w`, `neg`, `part`, `string`, `quote`, `alone`), so an ablation can drop one group at a time. The docstring at the top of that file says what each group holds.
+
+## Model
+
+- **MaxEnt** (`citefunc/maxent.py`) is my HW5 trainer (`metrain_lbfgs.py`) moved into the package, so nobody needs my HW5 folder:
+  - binary features, a feature cutoff, a Gaussian prior, and L-BFGS-B;
+  - plus an always-on `bias` feature, optional `balanced` class weights for the rare labels, and prediction.
+- **Majority** predicts the most frequent label in the training data.
+- **Signal only** maps each signal to a label with `SIGNAL_RULE` in `citefunc/experiment.py`:
+  - the proposal's "typical signals" column;
+  - signals that column leaves out follow Bluebook rule 1.2: *E.g.* and *See, e.g.,* count as Support, and *quoting* and *citing* count as no signal.
+  - **Paul:** this mapping is provisional until you settle it, and it must not change after anyone looks at dev results.
+
+Evaluation rules:
+
+- **Which records:** only records with a `label` (`gold` or `single`) take part.
+- **Folds:** cross-validation keeps every opinion in one fold, and macro F1 is computed once over all folds' predictions.
+- **Macro F1:** averages the labels that occur in the gold labels or the predictions (as scikit-learn does). Dev has no Criticize/Reject yet, so dev macro F1 averages three labels.
+- **No test set:** there is no command that scores the test split, on purpose. It gets scored once, after every setting is frozen.
+
+The prediction files have one row per citation: `occurrence_id`, `opinion`, `split`, `fold`, `status`, `signal`, `label` (the reference label), then the `majority`, `signal_only`, and `maxent` predictions. Join them with `data/records/records.jsonl` on `occurrence_id` to see the sentence and context for error analysis.
 
 ## Pilot
 
