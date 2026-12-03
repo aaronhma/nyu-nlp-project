@@ -121,8 +121,8 @@ def stats(args: argparse.Namespace) -> None:
         "Labels per annotator (duplicates left out)": annotator_table(distinct),
         "Agreement before adjudication (duplicates left out)": agreement_table(distinct),
         "Sampled citations by status per split": status_table(records),
-        "Labels for modeling (gold + single) per split": label_table(records),
-        "Signal by label, gold + single (train only)": signal_table(records),
+        "Labels for modeling (gold + adjudicated + single) per split": label_table(records),
+        "Signal by label, gold + adjudicated + single (train only)": signal_table(records),
     }
     print("\n\n".join(f"## {title}\n\n{body}" for title, body in sections.items()))
 
@@ -157,7 +157,7 @@ def write_features(args: argparse.Namespace) -> None:
 
 def usable(records: list[Record], gold_only: bool, splits: tuple[str, ...]) -> list[Record]:
     """Records in splits with a label (only agreed labels with gold_only)."""
-    statuses = ("gold",) if gold_only else ("gold", "single")
+    statuses = ("gold", "adjudicated") if gold_only else ("gold", "adjudicated", "single")
     return [r for r in records if r.split in splits and r.status in statuses]
 
 

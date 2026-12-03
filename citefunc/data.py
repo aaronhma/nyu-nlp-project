@@ -10,6 +10,10 @@ Cleanup done here: a case name and the reporter right after it ("Roe v. Wade, 41
 ("41 Wash. 2d 22") doesn't end a sentence; snippets drop star paging ("*465"), footnote
 marks ("[1]") and soft hyphens; a name tag that starts inside the citation before it
 ("...); Roe v. Wade") is cut at the semicolon. Each record gets a status (``Record.status``).
+
+Adjudication rulings live in ``annotation/adjudication.csv`` (occurrence_id, ruling, note): a
+label settles the record, ``extraction_error`` confirms a flag, ``valid`` overrules one (a real
+case citation whose span is off), and ``duplicate`` merges it into another occurrence.
 """
 
 from __future__ import annotations
@@ -36,7 +40,17 @@ SENTENCE_END = re.compile(r"[.?!][\"')\]]*(?:\[\d+\])?(?=\s+[\"(\[*]?[A-Z0-9§])
 # Gap between a case name and its reporter: ", " or the rest of a cut-off name (" on Character, ")
 SAME_CITATION = re.compile(r"(?:[^;.()\[\]\n]{0,25},)?[^\S\n]*")
 NOISE = re.compile(r"\*\d+|\[\d+\]|\u00ad\s*")  # star paging, footnote marks, soft hyphens
-STATUSES = ("gold", "single", "disagree", "unclear", "extraction_error", "duplicate", "unlabeled")
+STATUSES = (
+    "gold",
+    "adjudicated",
+    "single",
+    "disagree",
+    "unclear",
+    "extraction_error",
+    "duplicate",
+    "unlabeled",
+)
+RULINGS = (*LABELS, "extraction_error", "valid", "duplicate")
 
 
 def clean(text: str) -> str:
@@ -152,43 +166,53 @@ class Record:
     subset: str  # "pilot" or "main"
     split: str  # "train", "dev" or "test"
     annotations: dict[str, Annotation]
+    ruling: str | None = None  # from annotation/adjudication.csv
 
     @property
     def status(self) -> str:
-        """Where the record stands before adjudication, checked in this order:
+        """Where the record stands, checked in this order:
 
         duplicate         another sampled occurrence is the same citation
         unlabeled         nobody has labeled it yet
-        extraction_error  flagged unclear with "extraction error" in the comment
+        extraction_error  flagged unclear with "extraction error" in the comment (unless
+                          adjudicated valid), or ruled not a case citation
+        adjudicated       the adjudicator ruled a label
         unclear           flagged unclear for another reason
         disagree          annotators chose different labels
         gold              two or more annotators chose the same label
         single            one annotator labeled it (provisional until a second does)
         """
         notes = list(self.annotations.values())
-        if self.occurrence.duplicate_of:
+        if self.occurrence.duplicate_of or self.ruling == "duplicate":
             return "duplicate"
         if not notes:
             return "unlabeled"
-        if any(a.unclear and "extraction error" in a.comment.lower() for a in notes):
+        if self.ruling == "extraction_error":
             return "extraction_error"
-        if any(a.unclear for a in notes):
-            return "unclear"
+        if self.ruling in LABELS:
+            return "adjudicated"
+        if self.ruling != "valid":
+            if any(a.unclear and "extraction error" in a.comment.lower() for a in notes):
+                return "extraction_error"
+            if any(a.unclear for a in notes):
+                return "unclear"
         if len({a.label for a in notes}) > 1:
             return "disagree"
         return "gold" if len(notes) >= 2 else "single"
 
     @property
     def label(self) -> str | None:
-        """The agreed label of a gold or single record (what the model trains on for now)."""
+        """The label of a gold, adjudicated or single record (what the model trains on)."""
+        if self.status == "adjudicated":
+            return self.ruling
         if self.status in ("gold", "single"):
             return next(iter(self.annotations.values())).label
         return None
 
     @property
     def gold(self) -> str | None:
-        """The label if two or more annotators agree and none flagged it unclear, else None."""
-        return self.label if self.status == "gold" else None
+        """The label if two or more annotators agree, or the adjudicator ruled it, else None."""
+        return self.label if self.status in ("gold", "adjudicated") else None
 
     def to_json(self, window: int = 2) -> dict:
         """Return the shared record format from the proposal's collaboration plan."""
@@ -205,6 +229,7 @@ class Record:
             "annotations": {name: asdict(a) for name, a in self.annotations.items()},
             "status": self.status,
             "duplicate_of": occ.duplicate_of,
+            "ruling": self.ruling,
             "gold": self.gold,
             "label": self.label,
             "set": self.subset,
@@ -222,10 +247,22 @@ def annotator_files(directory: Path) -> dict[str, Path]:
     return files
 
 
+def read_rulings(path: Path) -> dict[str, str]:
+    """Map occurrence ID to the adjudicator's ruling (empty if there is no rulings file)."""
+    if not path.exists():
+        return {}
+    with open(path, newline="") as f:
+        rulings = {row["occurrence_id"]: row["ruling"] for row in csv.DictReader(f)}
+    if bad := {r for r in rulings.values() if r not in RULINGS}:
+        raise ValueError(f"{path.name}: unknown rulings {sorted(bad)}")
+    return rulings
+
+
 def load(root: Path = REPO) -> list[Record]:
     """Return one record per sampled occurrence, with labels from every annotator."""
     with open(root / "data" / "assignments.csv", newline="") as f:
         assignments = {row["opinion_id"]: row for row in csv.DictReader(f)}
+    rulings = read_rulings(root / "annotation" / "adjudication.csv")
 
     opinions: dict[str, Opinion] = {}
     annotations: dict[str, dict[str, Annotation]] = defaultdict(dict)
@@ -241,15 +278,19 @@ def load(root: Path = REPO) -> list[Record]:
                         tag.get("function"), tag.get("unclear") == "yes", tag.get("comment", "")
                     )
 
-    return [
+    records = [
         Record(
             opinion,
             occ,
             subset=assignments.get(case_id, {}).get("set", "?"),
             split=assignments.get(case_id, {}).get("split", "?"),
             annotations=annotations.get(occ.id, {}),
+            ruling=rulings.get(occ.id),
         )
         for case_id, opinion in sorted(opinions.items())
         for occ in opinion.occurrences
         if occ.sampled
     ]
+    if unknown := set(rulings) - {r.occurrence.id for r in records}:
+        raise ValueError(f"adjudication.csv: not sampled occurrences {sorted(unknown)}")
+    return records

@@ -80,6 +80,7 @@ Each record gets one `status`:
 | status | meaning | used for modeling |
 | --- | --- | --- |
 | `gold` | two or more annotators chose the same label | yes |
+| `adjudicated` | the adjudicator ruled a label in `annotation/adjudication.csv` | yes |
 | `single` | one annotator labeled it so far | yes, until a second annotator labels it |
 | `disagree` | annotators chose different labels | after adjudication |
 | `unclear` | someone flagged it unclear | after adjudication |
@@ -87,7 +88,11 @@ Each record gets one `status`:
 | `duplicate` | the same citation as an earlier sampled occurrence | no |
 | `unlabeled` | nobody has labeled it yet | no |
 
-`label` is the agreed label of a `gold` or `single` record; `gold` is set only for `gold` records. Every other labeled item waits for adjudication by me. `stats` shows the count for each status, the labels per split, and how each signal maps to labels on the training split only (so the signal baseline is fixed before anyone sees the dev data).
+`label` is the label of a `gold`, `adjudicated`, or `single` record; `gold` is set for `gold` and `adjudicated` records. Adjudication rulings live in `annotation/adjudication.csv`, one row per occurrence:
+
+- **Rulings:** a label, `extraction_error`, `valid` (overrules an extraction-error flag on a real case citation), or `duplicate`.
+- **Reasons:** `annotation/decision_log.md` explains each ruling.
+- **Duplicates:** `--gold-only` keeps `gold` and `adjudicated` records. `stats` shows the count for each status, the labels per split, and how each signal maps to labels on the training split only (so the signal baseline is fixed before anyone sees the dev data).
 
 ## Features
 

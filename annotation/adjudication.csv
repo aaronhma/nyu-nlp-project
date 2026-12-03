@@ -1,0 +1,53 @@
+occurrence_id,ruling,note
+107963-023,distinguish_contrast,"Majority fn 4 (anchored at 'In a civil suit of this nature'): contrasts this civil case with criminal removal cases like Symes; see decision_log"
+108713-043,support,Relied on for the rule that so indirect an injury is no case or controversy (lower-court authority still counts)
+108713-149,support,Stewart relies on Frankfurter's words for the open-ended meaning of liberty
+108713-188,background_neutral,Majority fn 27: one of the 19th-century cases cited as history of the common law of abortion
+108713-213,support,Majority fn 42: supports the Court's dismissal of the Victorian-morality rationale ('no court ... has taken the argument seriously')
+108713-228,support,"Majority fn 49: 'There is no immunity in Texas for the father...' is the Court's own statement of Texas law, relying on Hammett"
+110176-047,background_neutral,Footnote only credits the source of a borrowed phrase ('like a loose cannon'); no rule relied on
+110176-052,support,"Real citation (Dayton v. Brinkman), span starts inside the Milliken I parenthetical; the dissent treats Dayton as authority the court of appeals ignored"
+111159-011,distinguish_contrast,The detailed account of Perkins sets up the next paragraph: Helicol's contacts are not the kind found in Perkins
+111159-025,distinguish_contrast,"Brennan: nothing in Perkins makes such contacts a necessary minimum, so Perkins does not answer this question"
+111159-045,background_neutral,"Majority fn 12: reports how International Shoe characterized Rosenberg, then declines to decide"
+112218-010,background_neutral,Entick identified in a parenthetical as part of the history of general warrants
+801500-036,criticize_reject,"Court rejects the lower court's reliance on Poole, abrogated by Hartman; it does not distinguish arrest from prosecution"
+802972-004,duplicate,Reporter of the Citizens United citation whose name is 802972-003 (same occurrence; a quotation separates the two tags)
+802972-003,valid,"Real citation; span runs into ', the Court' but the case is clear. Counts for the extraction audit"
+206187-108,valid,"Real citation (John Doe Agency v. John Doe Corp.); span starts with 'FOIA,'. Counts for the extraction audit"
+2621048-030,valid,"Real citation (Mareva Compania Naviera v. International Bulkcarriers); span cut off. Counts for the extraction audit"
+2655499-039,valid,"Real citation (Guidry v. Sheet Metal Workers National Pension Fund); span cut off at 'Nat.'. Counts for the extraction audit"
+107576-030,extraction_error,"Truncated span, and the N & W Inclusion Case is an ICC proceeding, not a court precedent"
+107576-065,extraction_error,Caption footnote listing this case's consolidated dockets
+107576-075,extraction_error,Possessive phrase
+107963-014,extraction_error,"'Court's opinion' refers to the majority opinion in this case, not a cited precedent"
+108713-207,extraction_error,Fragment of a New Mexico statute section
+109883-017,extraction_error,A person's age
+109883-018,extraction_error,Birth years
+109883-046,extraction_error,"A brief, not a case"
+111159-022,extraction_error,Possessive phrase
+111162-006,extraction_error,Senate report
+111162-011,extraction_error,'The Office of' the Chairman of the Administrative Conference
+111162-012,extraction_error,Interpretive Guide pin cite running into the next footnote
+112093-000,extraction_error,Possessive phrase
+112093-019,extraction_error,Possessive phrase
+112093-028,extraction_error,Possessive phrase
+112117-002,extraction_error,Virginia Supreme Court Rule 1A:1
+112117-005,extraction_error,Virginia Supreme Court Rule 1A:1
+112117-024,extraction_error,Virginia Supreme Court Rule 1A:1
+112117-030,extraction_error,Virginia Supreme Court Rule 1A:1
+112218-029,extraction_error,"'Court's judgment' in this case, not a cited precedent"
+206187-043,extraction_error,This opinion's running header
+206187-074,extraction_error,This opinion's running header
+2621048-035,extraction_error,Selden's 'Chancellor's foot' quip
+2621048-038,extraction_error,Record pages and the surrounding sentence
+2621048-078,extraction_error,Possessive phrase
+2655499-033,extraction_error,This opinion's running header
+2812588-058,extraction_error,'THE CHIEF JUSTICE' (a Justice; the case cited nearby is Marks)
+2812588-098,extraction_error,The Fifth Amendment (constitutional text)
+2812588-129,extraction_error,This opinion's running header
+2812588-174,extraction_error,This opinion's running header
+801500-010,extraction_error,This opinion's running header
+801500-016,extraction_error,This opinion's running header
+802972-001,extraction_error,This case's own caption
+802972-002,extraction_error,Fragment of 'Supreme Court of Montana' in the caption
