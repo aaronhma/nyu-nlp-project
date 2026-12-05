@@ -30,6 +30,7 @@ from .experiment import (
     confusion,
     cross_validate,
     score,
+    split_extra,
     train_and_predict,
     tune,
 )
@@ -282,11 +283,14 @@ def dev(args: argparse.Namespace) -> None:
 
 def cv(args: argparse.Namespace) -> None:
     config = config_from(args)
-    records = usable(load(), args.gold_only, ("train", "dev"))
+    everything = usable(load(), args.gold_only, ("train", "dev"))
+    records, extra = split_extra(everything)
     opinions = len({r.opinion.case_id for r in records})
     head = f"5-fold CV over {opinions} train+dev opinions ({len(records)} records)"
+    if extra:
+        head += f", plus {len(extra)} training-only records"
     if args.tune:
-        results = tune(records, config)
+        results = tune(everything, config)
         rows = [
             [f"{c.sigma:g}", c.cutoff, c.class_weight, c.window, *f1_columns(s)]
             for c, s in results[: args.top]
@@ -297,12 +301,12 @@ def cv(args: argparse.Namespace) -> None:
         )
         return
     if args.ablate:
-        rows = [[name, *f1_columns(s)] for name, s in ablation(records, config)]
+        rows = [[name, *f1_columns(s)] for name, s in ablation(everything, config)]
         print_sections(
             {f"{head}: ablation, {config.describe()}": markdown_table(["groups", *F1_HEADER], rows)}
         )
         return
-    predictions, fold_of = cross_validate(records, config)
+    predictions, fold_of = cross_validate(records, config, extra=extra)
     gold = [r.label for r in records]
     sizes = Counter(fold_of[r.opinion.case_id] for r in records)
     print_sections(

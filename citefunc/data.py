@@ -19,6 +19,9 @@ value, so ``citefunc parts`` can list the records whose part changed.
 Adjudication rulings live in ``annotation/adjudication.csv`` (occurrence_id, ruling, note): a
 label settles the record, ``extraction_error`` confirms a flag, ``valid`` overrules one (a real
 case citation whose span is off), and ``duplicate`` merges it into another occurrence.
+
+Extra labeled files go in ``annotations/additional_annotations/`` as
+``<id>_annotated_<initials>_add.xml``; the initials name the annotator (``read_additional``).
 """
 
 from __future__ import annotations
@@ -69,6 +72,8 @@ STATUSES = (
     "unlabeled",
 )
 RULINGS = (*LABELS, "extraction_error", "valid", "duplicate")
+ADDITIONAL = "additional_annotations"
+INITIALS = {"am": "aaron", "af": "alexander", "ek": "eric", "pk": "paul"}
 
 
 def clean(text: str) -> str:
@@ -165,18 +170,21 @@ class Opinion:
         self.text = text
 
         occurrences: dict[str, Occurrence] = {}
+        self.tag_keys: dict[str, str] = {}  # tag id -> occurrence key
         for tag in tags:
             start, end = tag_span(tag)
             # Web of Law sometimes starts a name tag in the citation before it: "...); Roe v. Wade"
             if 0 < (cut := text.rfind(";", start, end) + 1) < end:
                 start = cut + len(text[cut:end]) - len(text[cut:end].lstrip())
             key = tag.get("occurrence") or f"{case_id}-tag{tag.get('id')}"
+            self.tag_keys[tag.get("id")] = key
             part = tag.get("opinion_part", "")
             occ = occurrences.setdefault(
                 key, Occurrence(key, start, end, "", tag.get("local_id"), sampler_part=part)
             )
             occ.start, occ.end = min(occ.start, start), max(occ.end, end)
             occ.sampled |= tag.get("sampled") == "yes"
+        self.by_key = occurrences
         self.occurrences = sorted(occurrences.values(), key=lambda occ: occ.start)
         self._merge_split_citations()
         parts = opinion_parts(text)
@@ -323,6 +331,36 @@ def read_rulings(path: Path) -> dict[str, str]:
     return rulings
 
 
+def read_additional(
+    path: Path, opinions: dict[str, Opinion], annotations: dict[str, dict[str, Annotation]]
+) -> None:
+    """Read one extra labeled file. A new opinion is read as it is. For an opinion already in the
+    sample, the file's own sampling may differ, so each label goes to the citation with the same
+    tag id (adding it to the sample if it was not sampled) and never to a reused occurrence ID."""
+    case_id = path.name.split("_")[0]
+    initials = path.stem.split("_annotated_")[1].split("_")[0]
+    name = INITIALS.get(initials, initials)
+    xml = ET.parse(path).getroot()
+    tags, text = list(xml.find("TAGS")), xml.find("TEXT").text
+    known = case_id in opinions
+    if not known:
+        opinions[case_id] = Opinion(case_id, text, tags)
+    elif opinions[case_id].text != text:
+        raise ValueError(f"{path.name}: text differs from the sampled opinion {case_id}")
+    opinion = opinions[case_id]
+    for tag in tags:
+        if tag.get("sampled") != "yes" or tag.get("function") not in LABELS:
+            continue
+        occ = opinion.by_key[opinion.tag_keys[tag.get("id")] if known else tag.get("occurrence")]
+        # the same citation (a name and its reporter) may already be sampled under another key
+        span = (occ.start, occ.end)
+        occ = next((o for o in opinion.occurrences if o.sampled and (o.start, o.end) == span), occ)
+        occ.sampled = True
+        annotations[occ.id][name] = Annotation(
+            tag.get("function"), tag.get("unclear") == "yes", tag.get("comment", "")
+        )
+
+
 def load(root: Path = REPO) -> list[Record]:
     """Return one record per sampled occurrence, with labels from every annotator."""
     with open(root / "data" / "assignments.csv", newline="") as f:
@@ -331,7 +369,8 @@ def load(root: Path = REPO) -> list[Record]:
 
     opinions: dict[str, Opinion] = {}
     annotations: dict[str, dict[str, Annotation]] = defaultdict(dict)
-    for directory in sorted(p for p in (root / "annotations").iterdir() if p.is_dir()):
+    directories = (p for p in (root / "annotations").iterdir() if p.is_dir())
+    for directory in sorted(d for d in directories if d.name != ADDITIONAL):
         for case_id, path in annotator_files(directory).items():
             xml = ET.parse(path).getroot()
             tags = list(xml.find("TAGS"))
@@ -342,6 +381,8 @@ def load(root: Path = REPO) -> list[Record]:
                     annotations[tag.get("occurrence")][directory.name] = Annotation(
                         tag.get("function"), tag.get("unclear") == "yes", tag.get("comment", "")
                     )
+    for path in sorted((root / "annotations" / ADDITIONAL).glob("*_annotated_*.xml")):
+        read_additional(path, opinions, annotations)
 
     records = [
         Record(

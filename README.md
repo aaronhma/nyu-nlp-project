@@ -21,6 +21,8 @@ $ uv sync
 
 3. Save your labeled MAE files in `annotations/<your name>/` as `<id>_annotated_<initials>.xml`.
 
+   Extra labeled files from outside the random sample go in `annotations/additional_annotations/` as `<id>_annotated_<initials>_add.xml` (the initials name the annotator). A new opinion there needs a row in `data/assignments.csv` with set `additional` and split `train`: those opinions only ever train, and cross-validation never scores them (the proposal puts added examples in training only). In an opinion that is already sampled, each label goes to the citation with the same tag, never to a reused occurrence ID.
+
 4. See label counts, pairwise kappa, and gold labels per split:
 
 ```zsh

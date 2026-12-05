@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-05T21:08:13+00:00",
-  "commit": "0e1250a+changes",
+  "date": "2026-12-05T22:07:13+00:00",
+  "commit": "77b5148+changes",
   "config": {
     "sigma": 1.0,
     "cutoff": 1,
@@ -8,7 +8,7 @@
     "window": 2,
     "drop": []
   },
-  "train_records": 190,
+  "train_records": 244,
   "test_records": 32,
   "test_sampled": {
     "unlabeled": 10,
@@ -28,7 +28,7 @@
     },
     "maxent": {
       "accuracy": 0.53125,
-      "macro_f1": 0.2380952380952381
+      "macro_f1": 0.21187943262411346
     }
   }
 }

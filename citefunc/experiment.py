@@ -110,15 +110,25 @@ def folds(records: list[Record], k: int = 5) -> dict[str, int]:
     return fold_of
 
 
+EXTRA = "additional"  # the assignments.csv set of extra opinions that only ever train
+
+
+def split_extra(records: list[Record]) -> tuple[list[Record], list[Record]]:
+    """Return (records cross-validation scores, extra records that only train)."""
+    return [r for r in records if r.subset != EXTRA], [r for r in records if r.subset == EXTRA]
+
+
 def cross_validate(
-    records: list[Record], config: Config, k: int = 5
+    records: list[Record], config: Config, k: int = 5, extra: list[Record] = ()
 ) -> tuple[dict[str, list[str]], dict[str, int]]:
-    """Out-of-fold predictions of every system for every record, grouped by opinion."""
+    """Out-of-fold predictions of every system for every record, grouped by opinion. The extra
+    records join the training side of every fold and are never scored (proposal: added
+    examples go to training only)."""
     fold_of = folds(records, k)
     predictions: dict[str, list[str]] = {name: [""] * len(records) for name in SYSTEMS}
     for fold in range(k):
         held_out = [i for i, r in enumerate(records) if fold_of[r.opinion.case_id] == fold]
-        train = [r for r in records if fold_of[r.opinion.case_id] != fold]
+        train = [r for r in records if fold_of[r.opinion.case_id] != fold] + list(extra)
         fold_predictions, _ = train_and_predict(train, [records[i] for i in held_out], config)
         for name, labels in fold_predictions.items():
             for i, label in zip(held_out, labels, strict=True):
@@ -156,8 +166,9 @@ def confusion(gold: list[str], predicted: list[str]) -> list[list[int]]:
 
 
 def macro_f1_cv(records: list[Record], config: Config) -> Scores:
-    predictions, _ = cross_validate(records, config)
-    return score([r.label for r in records], predictions["maxent"])
+    scored, extra = split_extra(records)
+    predictions, _ = cross_validate(scored, config, extra=extra)
+    return score([r.label for r in scored], predictions["maxent"])
 
 
 def ablation(records: list[Record], config: Config) -> list[tuple[str, Scores]]:

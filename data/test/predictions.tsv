@@ -1,7 +1,7 @@
 occurrence_id	opinion	split	fold	status	signal	label	majority	signal_only	maxent
 2621048-012	2621048	test	-	single	none	support	support	support	support
 2621048-018	2621048	test	-	single	see_eg	support	support	support	support
-2621048-030	2621048	test	-	single	none	background_neutral	support	support	background_neutral
+2621048-030	2621048	test	-	single	none	background_neutral	support	support	support
 2621048-043	2621048	test	-	single	none	support	support	support	background_neutral
 2621048-050	2621048	test	-	single	none	support	support	support	support
 2621048-055	2621048	test	-	single	quoting	background_neutral	support	support	support
@@ -22,7 +22,7 @@ occurrence_id	opinion	split	fold	status	signal	label	majority	signal_only	maxent
 2680439-061	2680439	test	-	single	none	support	support	support	support
 2680439-075	2680439	test	-	single	none	background_neutral	support	support	background_neutral
 2680439-089	2680439	test	-	single	none	support	support	support	support
-2680439-094	2680439	test	-	single	none	support	support	support	background_neutral
+2680439-094	2680439	test	-	single	none	support	support	support	support
 2680439-129	2680439	test	-	single	see	support	support	support	support
 2680439-133	2680439	test	-	single	none	distinguish_contrast	support	support	support
 2812588-007	2812588	test	-	gold	none	background_neutral	support	support	support

@@ -31,3 +31,8 @@ opinion_id,set,split,annotators,citations_total,citations_sampled,separate_opini
 109883,main,train,alexander;aaron,48,10,1
 621270,main,train,alexander;eric,30,10,0
 109716,main,train,alexander;paul,102,10,2
+104562,additional,train,paul,29,10,1
+104575,additional,train,paul,203,10,2
+92736,additional,train,paul,28,10,0
+96079,additional,train,paul,19,10,0
+96826,additional,train,paul,18,10,0
