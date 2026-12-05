@@ -4,6 +4,7 @@ uv run citefunc export     data/records/records.jsonl, one line per sampled cita
 uv run citefunc features   data/features/<split>.feature for the MaxEnt trainer (HW5 format)
 uv run citefunc dev        train on train, score majority / signal / MaxEnt on dev
 uv run citefunc cv         5-fold CV over train+dev opinions (--ablate, --tune)
+uv run citefunc parts      sampled citations whose opinion part differs from the MAE file
 """
 
 from __future__ import annotations
@@ -125,6 +126,31 @@ def stats(args: argparse.Namespace) -> None:
         "Signal by label, gold + adjudicated + single (train only)": signal_table(records),
     }
     print("\n\n".join(f"## {title}\n\n{body}" for title, body in sections.items()))
+
+
+def parts(args: argparse.Namespace) -> None:
+    """List sampled citations whose recomputed part differs from the MAE file's opinion_part,
+    which annotators saw. Labeled ones need a second look under the perspective rule."""
+    changed = [
+        r
+        for r in load()
+        if r.status != "duplicate" and r.occurrence.part != (r.occurrence.sampler_part or "main")
+    ]
+    rows = [
+        [
+            r.occurrence.id,
+            r.split,
+            r.status,
+            ", ".join(f"{name} {SHORT_LABELS[a.label]}" for name, a in r.annotations.items()),
+            r.occurrence.sampler_part,
+            r.occurrence.part,
+        ]
+        for r in changed
+    ]
+    labeled = sum(r.status != "unlabeled" for r in changed)
+    title = f"{len(changed)} sampled citations changed part ({labeled} labeled, to recheck)"
+    header = ["occurrence", "split", "status", "labels", "MAE part", "part"]
+    print_sections({title: markdown_table(header, rows)})
 
 
 def export(args: argparse.Namespace) -> None:
@@ -290,6 +316,10 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("stats", help="label counts and agreement").set_defaults(func=stats)
+
+    commands.add_parser("parts", help="citations whose opinion part changed").set_defaults(
+        func=parts
+    )
 
     export_parser = commands.add_parser("export", help="write data/records/records.jsonl")
     export_parser.set_defaults(func=export)

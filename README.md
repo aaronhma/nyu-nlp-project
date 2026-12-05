@@ -74,6 +74,13 @@ $ uv run citefunc cv --tune     # best settings on the grid of sigma, cutoff, cl
 - A period inside a citation ("41 Wash. 2d 22") no longer ends the citing sentence.
 - A Web of Law name tag that starts inside the citation before it ("...J., dissenting); Hanson v. Denckla") is cut at the semicolon.
 - Sentences and contexts drop star paging ("*465"), footnote marks ("[1]"), and soft hyphens.
+- Each citation's opinion part (main, concurring, dissenting) is recomputed from the text. The sampler's `opinion_part` missed some separate-writing headers (*MR. CHIEF JUSTICE*, star paging, "It is so ordered." on the same line, the slip-opinion layout) and gave the majority's footnotes printed after a dissent to that dissent. To list the sampled citations whose part changed, run:
+
+```zsh
+$ uv run citefunc parts
+```
+
+  The MAE files still show the old `opinion_part`, so annotators should label these from the writing named in the `part` column (guideline: perspective rule). Labeled ones need a second look.
 
 Each record gets one `status`:
 

@@ -8,7 +8,7 @@
 
 ### General rulings
 
-1. **Majority footnotes printed after a separate writing.** In several opinions the majority's footnotes come after a concurrence or dissent, so `opinion_part` names the wrong writing. Find the footnote marker in the text and label from the perspective of the writing it belongs to (108713 fns 27, 42, 49; 111159 fn 12; 107963 fn 4). The `part` feature is wrong for these records until the sampler is fixed.
+1. **Majority footnotes printed after a separate writing.** In several opinions the majority's footnotes come after a concurrence or dissent, so `opinion_part` names the wrong writing. Find the footnote marker in the text and label from the perspective of the writing it belongs to (108713 fns 27, 42, 49; 111159 fn 12; 107963 fn 4). `citefunc` now recomputes the part (footnotes included), and `uv run citefunc parts` lists every sampled citation whose part differs from the MAE file.
 2. **A real case citation with a bad span** (extra words, or a name cut off) stays in the experiment with its label: ruling `valid`. It still counts as a span error in the extraction audit, because the flag stays in the annotation files. Tags that are not case citations stay `extraction_error`.
 3. **A name and its reporter separated by a quotation** ("In Citizens United v. FEC, the Court concluded that '...' 558 U. S. ___") are one occurrence. The later tag is a `duplicate`.
 4. **Contrasting this case with a precedent's setting is Distinguish/Contrast, even under *Cf.*** "Were this a criminal case, a more detailed showing might be necessary ... Cf. Colorado v. Symes" is anchored at "In a civil suit of this nature" and says the criminal cases' standard does not control a civil suit.

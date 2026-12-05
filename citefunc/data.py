@@ -11,6 +11,11 @@ Cleanup done here: a case name and the reporter right after it ("Roe v. Wade, 41
 marks ("[1]") and soft hyphens; a name tag that starts inside the citation before it
 ("...); Roe v. Wade") is cut at the semicolon. Each record gets a status (``Record.status``).
 
+Opinion parts are recomputed from the text (``opinion_parts``) instead of taken from the
+sampler's ``opinion_part`` attribute, which missed some separate writings and gave footnotes
+printed after a separate writing to that writing. ``Occurrence.sampler_part`` keeps the old
+value, so ``citefunc parts`` can list the records whose part changed.
+
 Adjudication rulings live in ``annotation/adjudication.csv`` (occurrence_id, ruling, note): a
 label settles the record, ``extraction_error`` confirms a flag, ``valid`` overrules one (a real
 case citation whose span is off), and ``duplicate`` merges it into another occurrence.
@@ -40,6 +45,19 @@ SENTENCE_END = re.compile(r"[.?!][\"')\]]*(?:\[\d+\])?(?=\s+[\"(\[*]?[A-Z0-9§])
 # Gap between a case name and its reporter: ", " or the rest of a cut-off name (" on Character, ")
 SAME_CITATION = re.compile(r"(?:[^;.()\[\]\n]{0,25},)?[^\S\n]*")
 NOISE = re.compile(r"\*\d+|\[\d+\]|\u00ad\s*")  # star paging, footnote marks, soft hyphens
+# A separate writing's header: "MR. CHIEF JUSTICE WARREN, with whom ... joins, dissenting". It
+# starts a line (after star paging, if any), follows "It is so ordered." on the same line, or
+# follows the date in the slip-opinion layout ("[June 29, 2015]   JUSTICE SCALIA, ...").
+PART_HEADER = re.compile(
+    r"(?:^|\[[A-Z][a-z]+ \d{1,2}, \d{4}\]|It is so ordered\.)[^\S\n]*(?:\*\d+[A-Z]?[^\S\n]*)?"
+    r"(?:(?:MR\.|Mr\.)\s+)?(?:THE\s+)?(?:CHIEF\s+|Chief\s+)?(?:JUSTICE|Justice)"
+    r"(?:\s+[A-Z][A-Za-z'\u2019\-]+)?"
+    r"(?:,?\s+(?:with\s+)?whom\s+[^\n]{0,200}?\s+(?:joins?|concurs?)[^,\n]{0,80})?"
+    r",\s*(concurring|dissenting)",
+    re.M,
+)
+NOTES = re.compile(r"^NOTES[^\S\n]*$", re.M)  # every writing's footnotes, printed at the end
+FOOTNOTE = re.compile(r"^\[(\d+|\*)\]", re.M)  # one footnote in the NOTES block
 STATUSES = (
     "gold",
     "adjudicated",
@@ -70,6 +88,46 @@ def sentence_starts(text: str, citations: list[tuple[int, int]] = ()) -> list[in
     return sorted(starts)
 
 
+def opinion_parts(text: str) -> list[tuple[int, str]]:
+    """Return [(offset, part)] in text order: "main" from the start, then "concurring" or
+    "dissenting" at each separate writing's header.
+
+    Many opinions print every writing's footnotes together after the last writing, under
+    "NOTES". Each writing's footnotes restart at [1], and a "[*]" note stands alone, so the
+    block splits into runs; each run goes to the next writing whose text has the run's first
+    marker ("[1]" or "[*]"). A run with no such writing keeps the part before it.
+    """
+    notes = NOTES.search(text)
+    end = notes.start() if notes else len(text)
+    writings = [(0, "main")]
+    writings += [(m.start(), m.group(1)) for m in PART_HEADER.finditer(text, 0, end)]
+    bounds = [start for start, _ in writings] + [end]
+
+    def marked(i: int, key: str) -> bool:
+        """Does writing i's text (not a footnote line) carry the marker [key]?"""
+        return bool(re.search(rf"(?<!\n)\[{re.escape(key)}\]", text[bounds[i] : bounds[i + 1]]))
+
+    parts, next_writing, starred, previous = list(writings), 0, set(), None
+    for m in FOOTNOTE.finditer(text, end) if notes else ():
+        key = m.group(1)
+        number = 0 if key == "*" else int(key)
+        if key == "*" or previous is None or number <= previous:  # a new run
+            candidates = range(next_writing, len(writings))
+            if key == "*":
+                owner = next((i for i in candidates if i not in starred and marked(i, key)), None)
+            else:
+                owner = next((i for i in candidates if marked(i, key)), None)
+            if owner is not None:
+                parts.append((m.start(), writings[owner][1]))
+                if key == "*":
+                    starred.add(owner)
+                    next_writing = owner
+                else:
+                    next_writing = owner + 1
+        previous = None if key == "*" else number
+    return parts
+
+
 def tag_span(tag: ET.Element) -> tuple[int, int]:
     """Return a tag's (start, end) from start/end attributes or MAE's spans="a~b[,c~d]"."""
     if "start" in tag.attrib:
@@ -85,10 +143,11 @@ class Occurrence:
     id: str
     start: int
     end: int
-    part: str
+    part: str  # main, concurring or dissenting (from opinion_parts)
     local_id: str | None
     sampled: bool = False
     duplicate_of: str | None = None  # an earlier sampled occurrence of the same citation
+    sampler_part: str = ""  # the MAE file's opinion_part, which annotators saw
 
 
 @dataclass(slots=True)
@@ -112,13 +171,18 @@ class Opinion:
             if 0 < (cut := text.rfind(";", start, end) + 1) < end:
                 start = cut + len(text[cut:end]) - len(text[cut:end].lstrip())
             key = tag.get("occurrence") or f"{case_id}-tag{tag.get('id')}"
+            part = tag.get("opinion_part", "")
             occ = occurrences.setdefault(
-                key, Occurrence(key, start, end, tag.get("opinion_part", ""), tag.get("local_id"))
+                key, Occurrence(key, start, end, "", tag.get("local_id"), sampler_part=part)
             )
             occ.start, occ.end = min(occ.start, start), max(occ.end, end)
             occ.sampled |= tag.get("sampled") == "yes"
         self.occurrences = sorted(occurrences.values(), key=lambda occ: occ.start)
         self._merge_split_citations()
+        parts = opinion_parts(text)
+        part_starts = [start for start, _ in parts]
+        for occ in self.occurrences:
+            occ.part = parts[bisect_right(part_starts, occ.start) - 1][1]
         self._starts = sentence_starts(text, [(occ.start, occ.end) for occ in self.occurrences])
 
     def _merge_split_citations(self) -> None:
@@ -221,6 +285,7 @@ class Record:
             "occurrence_id": occ.id,
             "citing_case_id": opinion.case_id,
             "opinion_part": occ.part,
+            "sampler_part": occ.sampler_part,
             "span": [occ.start, occ.end],
             "cited_text": opinion.snippet(occ.start, occ.end),
             "cited_local_id": occ.local_id,
