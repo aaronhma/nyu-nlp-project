@@ -1,7 +1,7 @@
 """Baselines, MaxEnt runs, grouped cross-validation and scores.
 
-Only records with a label (gold or single, see Record.label) take part. The test split is
-never used here: it gets scored once, after every setting is frozen.
+Only records with a label (gold or single, see Record.label) take part. Only `citefunc test`
+passes the test split to these functions, once, after every setting is frozen.
 """
 
 from __future__ import annotations

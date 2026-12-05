@@ -66,6 +66,20 @@ $ uv run citefunc cv --tune     # best settings on the grid of sigma, cutoff, cl
 
 `dev` and `cv` take the same options: `--sigma` (Gaussian prior, default 1), `--cutoff` (minimum number of training records a feature needs, default 1), `--class-weight none|balanced`, `--window` (default 2), `--drop <group> ...`, and `--gold-only`.
 
+9. Score the test split, **once**, after every setting is frozen:
+
+```zsh
+$ uv run citefunc test
+```
+
+This trains all three systems on every labeled train and dev record with the default settings (sigma 1, cutoff 1, no class weights, window 2; it takes no options) and scores them on the test split. It writes:
+
+- `data/test/results.md`: the same tables as `dev`;
+- `data/test/predictions.tsv`: same columns as the dev predictions;
+- `data/test/lock.json`: the date, commit, settings, scores, and a hash of the test labels.
+
+While `lock.json` exists, `citefunc test` refuses to run again and says whether the test labels have changed since. Commit `data/test/` so everyone sees the run. Don't delete the lock to score again; if you have to, say so in the paper.
+
 ## Data cleanup
 
 `citefunc` cleans the MAE data as it loads it:
@@ -121,7 +135,7 @@ Evaluation rules:
 - **Which records:** only records with a `label` (`gold` or `single`) take part.
 - **Folds:** cross-validation keeps every opinion in one fold, and macro F1 is computed once over all folds' predictions.
 - **Macro F1:** averages the labels that occur in the gold labels or the predictions (as scikit-learn does). Dev has no Criticize/Reject yet, so dev macro F1 averages three labels.
-- **No test set:** there is no command that scores the test split, on purpose. It gets scored once, after every setting is frozen.
+- **Test set:** only `citefunc test` scores the test split (step 9), and only once. `dev`, `cv`, and `--tune` never touch it.
 
 The prediction files have one row per citation: `occurrence_id`, `opinion`, `split`, `fold`, `status`, `signal`, `label` (the reference label), then the `majority`, `signal_only`, and `maxent` predictions. Join them with `data/records/records.jsonl` on `occurrence_id` to see the sentence and context for error analysis.
 

@@ -5,14 +5,20 @@ uv run citefunc features   data/features/<split>.feature for the MaxEnt trainer 
 uv run citefunc dev        train on train, score majority / signal / MaxEnt on dev
 uv run citefunc cv         5-fold CV over train+dev opinions (--ablate, --tune)
 uv run citefunc parts      sampled citations whose opinion part differs from the MAE file
+uv run citefunc test       the one final run: train on train+dev, score on test (runs once)
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 from collections import Counter
+from dataclasses import asdict
+from datetime import UTC, datetime
 from itertools import combinations
+from pathlib import Path
 
 from .data import LABELS, REPO, STATUSES, Record, load
 from .experiment import (
@@ -33,6 +39,8 @@ from .maxent import MaxEnt
 RECORDS_PATH = REPO / "data" / "records" / "records.jsonl"
 FEATURES_DIR = REPO / "data" / "features"
 PREDICTIONS_DIR = REPO / "data" / "predictions"
+TEST_DIR = REPO / "data" / "test"  # results of the one test run (committed, unlike predictions)
+TEST_LOCK = TEST_DIR / "lock.json"
 SPLITS = ("train", "dev", "test")
 SHORT_LABELS = {
     "support": "SUP",
@@ -234,17 +242,18 @@ def write_predictions(
     records: list[Record],
     predictions: dict[str, list[str]],
     fold_of: dict[str, int] | None = None,
+    directory: Path = PREDICTIONS_DIR,
 ) -> None:
-    """Write data/predictions/<name>.tsv: one row per record with every system's label."""
+    """Write <directory>/<name>.tsv: one row per record with every system's label."""
     header = ["occurrence_id", "opinion", "split", "fold", "status", "signal", "label", *SYSTEMS]
     lines = ["\t".join(header)]
     for i, r in enumerate(records):
         fold = str(fold_of[r.opinion.case_id]) if fold_of else "-"
         row = [r.occurrence.id, r.opinion.case_id, r.split, fold, r.status, signal(r), r.label]
         lines.append("\t".join(row + [predictions[system][i] for system in SYSTEMS]))
-    PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
-    (PREDICTIONS_DIR / f"{name}.tsv").write_text("\n".join(lines) + "\n")
-    print(f"\n-> {PREDICTIONS_DIR.relative_to(REPO)}/{name}.tsv")
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{name}.tsv").write_text("\n".join(lines) + "\n")
+    print(f"\n-> {directory.relative_to(REPO)}/{name}.tsv")
 
 
 def print_sections(sections: dict[str, str]) -> None:
@@ -309,6 +318,79 @@ def cv(args: argparse.Namespace) -> None:
     write_predictions("cv", records, predictions, fold_of)
 
 
+def labels_digest(records: list[Record]) -> str:
+    """SHA-256 of the records' occurrence IDs and labels, to tell later whether they changed."""
+    lines = sorted(f"{r.occurrence.id}\t{r.label}\n" for r in records)
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
+
+
+def git_commit() -> str:
+    """HEAD's short commit, plus "+changes" if tracked files differ from it."""
+
+    def git(*command: str) -> str:
+        return subprocess.run(
+            ["git", *command], cwd=REPO, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    try:
+        head, changes = git("rev-parse", "--short", "HEAD"), git("status", "--porcelain", "-uno")
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return head + ("+changes" if changes else "")
+
+
+def test(args: argparse.Namespace) -> None:
+    """The one final evaluation: train every system on train+dev with the frozen settings and
+    score it on the test split. It writes data/test/lock.json, and a second run stops there."""
+    records = load()
+    held_out = usable(records, False, ("test",))
+    results_path = (TEST_DIR / "results.md").relative_to(REPO)
+    if TEST_LOCK.exists():
+        lock = json.loads(TEST_LOCK.read_text())
+        changed = lock["test_labels_sha256"] != labels_digest(held_out)
+        raise SystemExit(
+            f"The test split was already scored on {lock['date']} (commit {lock['commit']}), "
+            f"and it is scored only once. The results are in {results_path}."
+            + ("\nThe test labels have changed since then." if changed else "")
+        )
+    config = Config()  # frozen: the defaults, fixed before anyone scored the test split
+    fit_on = usable(records, False, ("train", "dev"))
+    predictions, model = train_and_predict(fit_on, held_out, config)
+    gold = [r.label for r in held_out]
+    statuses = Counter(r.status for r in records if r.split == "test")
+    sampled = ", ".join(f"{statuses[s]} {s}" for s in STATUSES if statuses[s])
+    lock = {
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
+        "commit": git_commit(),
+        "config": asdict(config),
+        "train_records": len(fit_on),
+        "test_records": len(held_out),
+        "test_sampled": dict(statuses),
+        "test_labels_sha256": labels_digest(held_out),
+        "scores": {
+            name: {"accuracy": s.accuracy, "macro_f1": s.macro_f1}
+            for name in SYSTEMS
+            for s in [score(gold, predictions[name])]
+        },
+    }
+    head = f"Train+dev ({len(fit_on)}) -> test ({len(held_out)}), {config.describe()}"
+    sections = {
+        head: systems_table(gold, predictions),
+        f"Test citations sampled ({sum(statuses.values())})": sampled,
+        "MaxEnt per label (test)": per_label_table(gold, predictions["maxent"]),
+        "MaxEnt confusion (test)": confusion_table(gold, predictions["maxent"]),
+        "MaxEnt largest weights (trained on train+dev)": top_features_table(model),
+    }
+    body = "\n\n".join(f"## {title}\n\n{text}" for title, text in sections.items())
+    TEST_DIR.mkdir(parents=True, exist_ok=True)
+    (TEST_DIR / "results.md").write_text(
+        f"# Test run, {lock['date']}, commit {lock['commit']}\n\n{body}\n"
+    )
+    write_predictions("predictions", held_out, predictions, directory=TEST_DIR)
+    TEST_LOCK.write_text(json.dumps(lock, indent=2) + "\n")
+    print(f"-> {results_path}, {TEST_LOCK.relative_to(REPO)}\n\n{body}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="citefunc", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -340,6 +422,10 @@ def main(argv: list[str] | None = None) -> None:
     cv_parser.add_argument("--tune", action="store_true", help="grid over sigma/cutoff/weights")
     cv_parser.add_argument("--top", type=int, default=10, help="settings to show with --tune")
     cv_parser.set_defaults(func=cv)
+
+    commands.add_parser(
+        "test", help="the one final run: train on train+dev, score on test (runs once)"
+    ).set_defaults(func=test)
 
     for subparser in (dev_parser, cv_parser):
         subparser.add_argument("--sigma", type=float, default=1.0, help="Gaussian prior width")
