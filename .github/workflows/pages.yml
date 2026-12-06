@@ -1,5 +1,3 @@
-# Publishes README.md (as index.html) and slides.pdf to GitHub Pages. Nothing else from the repo.
-# Requires Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Publish README to GitHub Pages
 
 on:
