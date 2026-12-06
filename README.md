@@ -1,10 +1,30 @@
-# nyu-nlp-project
-Final project for NYU NLP class
+# Citation Function in Supreme Court Opinions
 
-> [!CAUTION]
-> We are switching to uv rather than using conda.
+![nyu torch](https://raw.githubusercontent.com/aaronhma/aaronhma/refs/heads/master/nyu.svg)
+
+## NYU Fall 2026 CSCI-UA.0469 Natural Language Processing Final Project
+
+## 📝 Research paper (coming soon) | [🎞️ Slides](slides.pdf)
+
+> Our research question is *“Can a MaxEnt classifier using citation signals and surrounding text identify how Supreme Court opinions use cited cases more accurately than a majority-class baseline or citation-signal rules alone?”*
+
+## Project members
+
+- [Aaron Ma](https://github.com/aaronhma)
+- Alexander Flores
+- Eric Kim
+- Paul Kim
+
+## About
+
+Court opinions cite earlier cases constantly, for different reasons. A court may rely on a case, distinguish its facts, criticize it, or overrule it. We’d build a system that finds each citation in an opinion and classifies how it’s being used. There are people (lawyers) who pay for this through Shepard’s and KeyCite, which are built almost entirely by hand, so there is a practical reason to automate it.
+
+We will build a system that takes each citation in an opinion and classifies how the court is using it. Legal writing gives us precedence that scientific writing does not: Bluebook signals (viz. See, Cf., But see, Contra, See generally) often state a citation’s function outright. A signal is not always present, though, and it does not capture criticism stated elsewhere in the passage. Our question is whether the surrounding text adds enough meaningful context to measurably beat the signal-only rule.
 
 ## How to run
+
+> [!NOTE]
+> macOS is the only OS we have tested the code on.
 
 1. Install [uv](https://docs.astral.sh/uv/). On macOS, I recommend using Homebrew:
 
