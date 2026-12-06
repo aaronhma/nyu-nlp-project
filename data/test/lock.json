@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-05T22:13:07+00:00",
-  "commit": "c0c3452+changes",
+  "date": "2026-12-06T22:22:14+00:00",
+  "commit": "222dbf7+changes",
   "config": {
     "sigma": 1.0,
     "cutoff": 1,
@@ -8,27 +8,27 @@
     "window": 2,
     "drop": []
   },
-  "train_records": 272,
-  "test_records": 41,
+  "train_records": 256,
+  "test_records": 36,
   "test_sampled": {
-    "single": 27,
-    "extraction_error": 8,
-    "disagree": 1,
-    "gold": 14
+    "gold": 36,
+    "unclear": 1,
+    "extraction_error": 10,
+    "disagree": 3
   },
-  "test_labels_sha256": "408c7969523c50254b2fbbf3174860eb83cdf945b4c1f1d2fd851cb5adb3ab7a",
+  "test_labels_sha256": "600f57b1f6b864319d6477748c1a084dbddb2cb89bf06b96556286c105da4758",
   "scores": {
     "majority": {
-      "accuracy": 0.6097560975609756,
-      "macro_f1": 0.18939393939393936
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.2
     },
     "signal_only": {
-      "accuracy": 0.6097560975609756,
-      "macro_f1": 0.18939393939393936
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.2
     },
     "maxent": {
-      "accuracy": 0.6341463414634146,
-      "macro_f1": 0.2619047619047619
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.2482758620689655
     }
   }
 }
