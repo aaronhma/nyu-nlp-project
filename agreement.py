@@ -1,4 +1,5 @@
 import sys
+from itertools import combinations
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -9,7 +10,7 @@ from sklearn.metrics import cohen_kappa_score
 folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('annotations')
 output = Path(__file__).resolve().parent / 'agreement_results'
 output.mkdir(exist_ok=True)
-annotators = ['pk', 'am', 'ek']
+annotators = ['pk', 'am', 'ek', 'af']
 rows = []
 
 # Read the sampled = "yes" citations from each annotated file.
@@ -75,7 +76,7 @@ results = []
 for sample, subset in [('all_recorded_labels', combined),
                        ('excluding_explicit_extraction_errors',
                         combined[~combined['extraction_error_flag']])]:
-    for a, b in [('pk', 'am'), ('pk', 'ek'), ('am', 'ek')]:
+    for a, b in combinations(annotators, 2):
         pair = subset[[a, b]].dropna()
         n = len(pair)
         agree = (pair[a] == pair[b]).sum()
@@ -83,10 +84,10 @@ for sample, subset in [('all_recorded_labels', combined),
                         'n': n, 'agreements': agree,
                         'raw_agreement': agree / n if n else None,
                         'kappa': cohen_kappa_score(pair[a], pair[b]) if n else None})
-    triple = subset[annotators].dropna()
-    n = len(triple)
-    agree = (triple.nunique(axis=1) == 1).sum()
-    results.append({'sample': sample, 'comparison': 'all_three_complete',
+    complete = subset[annotators].dropna()  # the pilot items every annotator labeled
+    n = len(complete)
+    agree = (complete.nunique(axis=1) == 1).sum()
+    results.append({'sample': sample, 'comparison': 'all_annotators_complete',
                     'n': n, 'agreements': agree,
                     'raw_agreement': agree / n if n else None})
     results.append({'sample': sample, 'comparison': 'krippendorff_alpha',
