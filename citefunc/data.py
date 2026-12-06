@@ -16,7 +16,7 @@ sampler's ``opinion_part`` attribute, which missed some separate writings and ga
 printed after a separate writing to that writing. ``Occurrence.sampler_part`` keeps the old
 value, so ``citefunc parts`` can list the records whose part changed.
 
-Adjudication rulings live in ``annotation/adjudication.csv`` (occurrence_id, ruling, note): a
+Adjudication rulings live in ``annotations/adjudication.csv`` (occurrence_id, ruling, note): a
 label settles the record, ``extraction_error`` confirms a flag, ``valid`` overrules one (a real
 case citation whose span is off), and ``duplicate`` merges it into another occurrence.
 
@@ -238,7 +238,7 @@ class Record:
     subset: str  # "pilot" or "main"
     split: str  # "train", "dev" or "test"
     annotations: dict[str, Annotation]
-    ruling: str | None = None  # from annotation/adjudication.csv
+    ruling: str | None = None  # from annotations/adjudication.csv
 
     @property
     def status(self) -> str:

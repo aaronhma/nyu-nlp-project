@@ -189,7 +189,7 @@ def main():
     for op in pilot + main_set:
         for r, o in enumerate(sorted(op["occs"], key=lambda o: o["rank"])):
             o["sample_rank"], o["sampled"] = r, r < args.per_opinion
-    
+
     data = args.out_root / "data"
     (data / "records").mkdir(parents=True, exist_ok=True)
     with open(data / "pool_report.csv", "w", newline="") as f:
@@ -215,12 +215,12 @@ def main():
                     "target_in_corpus": not o["id1"].startswith("Dummy_File"), "context": o["paragraph"],
                     "set": op["set"], "partition": op["split"], "sampled": o["sampled"], "sample_rank": o["sample_rank"],
                     "annotations": {}, "unclear": {}, "adjudicated_label": None}) + "\n")
-    
+
     written = 0
     if args.write_mae:
         for op in pilot + main_set:
             written += sum(write_mae(op, a, args.wol_dir, args.out_root) for a in op["annotators"])
-    
+
     kept = pilot + main_set
     print(f"files read {len(ops)}, kept {len(pool)}, pilot {len(pilot)}, main {len(main_set)}")
     print(f"sampled citations: pilot {sum(o['sampled'] for op in pilot for o in op['occs'])}, "
@@ -228,7 +228,7 @@ def main():
     print(f"excluded Id. refs {sum(op['id_refs'] for op in kept)}, supra refs {sum(op['supra_refs'] for op in kept)} (in kept opinions)")
     if args.write_mae:
         print(f"MAE files written {written} (existing files left untouched)")
-    
+
 
 if __name__ == "__main__":
     main()

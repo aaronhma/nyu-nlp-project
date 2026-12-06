@@ -58,7 +58,7 @@ Always pick your best label anyway. `unclear` is a status, not a fifth label, an
 
 ## Using MAE
 
-1. Load `annotation/CITATION_FUNCTION.dtd`, then open your file from `annotations/<your name>/`. Never open files in `external/` (it's a submod).
+1. Load `annotations/CITATION_FUNCTION.dtd`, then open your file from `annotations/<your name>/`. Never open files in `external/` (it's a submod).
 2. Sort the citation table by `sampled`, and work through the `yes` rows in text order.
 3. For each one, set `function`, set `unclear` if needed, and add a `comment` for anything non-obvious.
 4. Don't add, delete, or resize tags, and don't edit any other attribute.

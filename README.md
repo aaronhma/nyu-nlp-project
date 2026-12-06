@@ -35,19 +35,19 @@ $ brew install uv
 2. Get the latest code and set up your local environment:
 
 ```zsh
+$ git clone https://github.com/aaronhma/nyu-nlp-project.git
 $ git pull
 $ uv sync
 ```
 
-3. Save your labeled MAE files in `annotations/<your name>/` as `<id>_annotated_<initials>.xml`.
-
-   Extra labeled files from outside the random sample go in `annotations/additional_annotations/` as `<id>_annotated_<initials>_add.xml` (the initials name the annotator). A new opinion there needs a row in `data/assignments.csv` with set `additional` and split `train`: those opinions only ever train, and cross-validation never scores them (the proposal puts added examples in training only). In an opinion that is already sampled, each label goes to the citation with the same tag, never to a reused occurrence ID.
+3. Save your labeled MAE files in `annotations/<your name>/` as `<id>_annotated_<initials>.xml`. *(Skip this if you're not doing annotations)*
 
 4. See label counts, pairwise kappa, and gold labels per split:
 
 ```zsh
 $ uv run citefunc stats
 ```
+
 5. Write one record per sampled citation to `data/records/records.jsonl`:
 
 ```zsh
@@ -123,7 +123,7 @@ Each record gets one `status`:
 | status | meaning | used for modeling |
 | --- | --- | --- |
 | `gold` | two or more annotators chose the same label | yes |
-| `adjudicated` | the adjudicator ruled a label in `annotation/adjudication.csv` | yes |
+| `adjudicated` | the adjudicator ruled a label in `annotations/adjudication.csv` | yes |
 | `single` | one annotator labeled it so far | yes, until a second annotator labels it |
 | `disagree` | annotators chose different labels | after adjudication |
 | `unclear` | someone flagged it unclear | after adjudication |
@@ -131,10 +131,10 @@ Each record gets one `status`:
 | `duplicate` | the same citation as an earlier sampled occurrence | no |
 | `unlabeled` | nobody has labeled it yet | no |
 
-`label` is the label of a `gold`, `adjudicated`, or `single` record; `gold` is set for `gold` and `adjudicated` records. Adjudication rulings live in `annotation/adjudication.csv`, one row per occurrence:
+`label` is the label of a `gold`, `adjudicated`, or `single` record; `gold` is set for `gold` and `adjudicated` records. Adjudication rulings live in `annotations/adjudication.csv`, one row per occurrence:
 
 - **Rulings:** a label, `extraction_error`, `valid` (overrules an extraction-error flag on a real case citation), or `duplicate`.
-- **Reasons:** `annotation/decision_log.md` explains each ruling.
+- **Reasons:** `annotations/decision_log.md` explains each ruling.
 - **Duplicates:** `--gold-only` keeps `gold` and `adjudicated` records. `stats` shows the count for each status, the labels per split, and how each signal maps to labels on the training split only (so the signal baseline is fixed before anyone sees the dev data).
 
 ## Features
@@ -163,4 +163,4 @@ The prediction files have one row per citation: `occurrence_id`, `opinion`, `spl
 
 ## Pilot
 
-Each of us labels the sampled citations in the five opinions in `data/pilot.txt`, working alone and following `annotation/guideline.md`. Once all four of us are done, we compute pairwise Cohen's kappa, Aaron adjudicates the disagreements, and we update the guideline and `annotation/decision_log.md` before the next round.
+Each of us labels the sampled citations in the five opinions in `data/pilot.txt`, working alone and following `annotations/guideline.md`. Once all four of us are done, we compute pairwise Cohen's kappa, Aaron adjudicates the disagreements, and we update the guideline and `annotations/decision_log.md` before the next round.
