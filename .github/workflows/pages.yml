@@ -1,0 +1,69 @@
+# Publishes README.md (as index.html) and slides.pdf to GitHub Pages. Nothing else from the repo.
+# Requires Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Publish README to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, slides.pdf, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # No checkout: GitHub's API returns README.md already rendered, exactly as on github.com.
+      - name: Render README.md and copy slides.pdf
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir site
+          # GitHub prefixes heading ids with "user-content-"; drop it so #anchors work without JS.
+          gh api "repos/$REPO/contents/README.md?ref=$SHA" \
+              -H "Accept: application/vnd.github.html+json" \
+            | sed -e 's/id="user-content-/id="/g' > body.html
+          # The README links to slides.pdf relatively, so publish it next to index.html.
+          gh api "repos/$REPO/contents/slides.pdf?ref=$SHA" \
+              -H "Accept: application/vnd.github.raw" > site/slides.pdf
+          title=$(grep -o '<h1[^>]*>[^<]*</h1>' body.html | head -n1 | sed 's/<[^>]*>//g')
+          cat > site/index.html <<EOF
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${title:-$REPO}</title>
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css">
+          <style>
+            body { margin: 0; background: #fff; }
+            @media (prefers-color-scheme: dark) { body { background: #0d1117; } }
+            .markdown-body { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 45px; }
+            @media (max-width: 767px) { .markdown-body { padding: 15px; } }
+          </style>
+          </head>
+          <body>
+          $(cat body.html)
+          </body>
+          </html>
+          EOF
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
