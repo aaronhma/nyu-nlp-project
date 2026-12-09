@@ -4,7 +4,7 @@
 
 ## NYU Fall 2026 CSCI-UA.0469 Natural Language Processing Final Project
 
-## 📝 Research paper (coming soon) | [🎞️ Slides](slides.pdf)
+## [📝 Research paper](paper.pdf) | [🎞️ Slides](slides.pdf)
 
 > Our research question is *“Can a MaxEnt classifier using citation signals and surrounding text identify how Supreme Court opinions use cited cases more accurately than a majority-class baseline or citation-signal rules alone?”*
 

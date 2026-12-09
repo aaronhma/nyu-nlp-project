@@ -3,7 +3,7 @@ name: Publish README to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: [README.md, slides.pdf, .github/workflows/pages.yml]
+    paths: [README.md, slides.pdf, paper.pdf, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
