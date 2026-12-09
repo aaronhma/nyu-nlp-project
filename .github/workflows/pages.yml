@@ -23,7 +23,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # No checkout: GitHub's API returns README.md already rendered, exactly as on github.com.
-      - name: Render README.md and copy slides.pdf
+      - name: Render README.md and copy PDFs
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -34,9 +34,11 @@ jobs:
           gh api "repos/$REPO/contents/README.md?ref=$SHA" \
               -H "Accept: application/vnd.github.html+json" \
             | sed -e 's/id="user-content-/id="/g' > body.html
-          # The README links to slides.pdf relatively, so publish it next to index.html.
+          # The README links to these PDFs relatively, so publish them next to index.html.
           gh api "repos/$REPO/contents/slides.pdf?ref=$SHA" \
               -H "Accept: application/vnd.github.raw" > site/slides.pdf
+          gh api "repos/$REPO/contents/paper.pdf?ref=$SHA" \
+              -H "Accept: application/vnd.github.raw" > site/paper.pdf
           title=$(grep -o '<h1[^>]*>[^<]*</h1>' body.html | head -n1 | sed 's/<[^>]*>//g')
           cat > site/index.html <<EOF
           <!DOCTYPE html>
