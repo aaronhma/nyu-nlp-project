@@ -1,4 +1,4 @@
-# Citation Function in Supreme Court Opinions
+# Context Is All You Need: Citation Function in Supreme Court Opinions
 
 ![nyu torch](https://raw.githubusercontent.com/aaronhma/aaronhma/refs/heads/master/nyu.svg)
 
